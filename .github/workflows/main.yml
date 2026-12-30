@@ -1,0 +1,32 @@
+name: Build HybridPM
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Compile HybridPM
+        run: bash build.sh
+
+      - name: Package kext
+        run: |
+          ditto -c -k --keepParent \
+            build/out/HybridPM.kext \
+            HybridPM.zip
+
+      - name: Upload compiled kext
+        uses: actions/upload-artifact@v4
+        with:
+          name: HybridPM-RELEASE
+          path: |
+            HybridPM.zip
+            LICENSE-TSNPL-1.0.txt
