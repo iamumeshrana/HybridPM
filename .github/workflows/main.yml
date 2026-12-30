@@ -3,30 +3,35 @@ name: Build HybridPM
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
 
     steps:
-      - name: Checkout source
+      - name: Checkout latest upstream
         uses: actions/checkout@v4
+        with:
+          repository: Thatisjigen/HybridPM
+          ref: main
 
-      - name: Compile HybridPM
+      - name: Build HybridPM
         run: bash build.sh
+
+      - name: Verify USB idle support
+        run: |
+          BIN=build/out/HybridPM.kext/Contents/MacOS/HybridPM
+          file "$BIN"
+          strings "$BIN" > binary-strings.txt
+          grep -F "HybridPMUsbIdle" binary-strings.txt
+          grep -F "hpmbtidle" binary-strings.txt
+          grep -F "hpmcamidle" binary-strings.txt
 
       - name: Package kext
         run: |
-          ditto -c -k --keepParent \
-            build/out/HybridPM.kext \
-            HybridPM.zip
+          ditto -c -k --keepParent build/out/HybridPM.kext HybridPM.zip
 
-      - name: Upload compiled kext
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HybridPM-RELEASE
-          path: |
-            HybridPM.zip
-            LICENSE-TSNPL-1.0.txt
+          name: HybridPM-Tahoe
+          path: HybridPM.zip
